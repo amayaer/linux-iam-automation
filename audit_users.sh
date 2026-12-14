@@ -20,8 +20,8 @@ report_result() {
 print_header() {
    local title="$1"
    printf "\n=====================================\n"
-   printf "  %s\n" "$title"
-   printf "=====================================\n\n"
+   printf "%s\n" "$title"
+   printf "=====================================\n"
 }
 
 print_header "UID 0 accounts"
@@ -37,3 +37,27 @@ while read -r username; do
   locked+="$userlk"
 done <<< "$users"
 report_result "$locked"
+
+print_header "Account aging"
+today=$(($(date +%s) / 86400))
+while read -r username; do
+  expiration=$(sudo getent shadow "$username" | cut -d: -f8) 
+  if [[ -z "$expiration" ]]; then
+      echo "$username has no expiration date."
+      ((findings++))
+  elif (( expiration <= today )); then
+      echo "$username account is expired."
+      ((findings++))
+  else
+      echo "$username account is active."
+  fi
+done <<< "$users"
+
+print_summary() {
+  printf "\n======================================\n"
+  printf "Summary"
+  printf "\n======================================\n\n"
+  echo "$findings total findings"
+}
+
+print_summary
