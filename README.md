@@ -26,6 +26,7 @@ Service account:
 ### Checks:
 - **UID 0 accounts:** Any account other than root that has UID 0.
 - **Locked accounts:** Regular user accounts (UID 1000 and up) that are locked.
+- **Account aging:** All accounts that are expired or have no expiration date. 
 
 ## Repo layout
  
