@@ -6,13 +6,19 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 findings=0 
+count=0 
+groups=("wheel" "admins" "helpdesk" "deployers")
 
 report_result() {
-  if [ -z "$1" ]; then
+  if [[ -z "$*" ]]; then
       echo "No findings"
   else
-      echo "$1"
-      count=$(echo "$1" | wc -l)
+      for item in "$@"; do
+         if  [[ -n "$item" ]]; then
+             echo "$item"
+             ((count++))
+         fi
+      done
       findings=$((findings + count))
   fi
 }
@@ -26,7 +32,7 @@ print_header() {
 
 print_header "UID 0 accounts"
 uid0=$(awk -F: '$3 == 0 && $1 != "root" { print $1 }' /etc/passwd)
-report_result "$uid0"
+report_result "${uid0[@]}"
 
 print_header "Locked accounts"
 users=$(awk -F: '$3 >= 1000 && $3 < 65534 { print $1 }' /etc/passwd)
@@ -36,7 +42,14 @@ while read -r username; do
   userlk=$(passwd -S "$username" | awk '$2 == "LK" { print $1 }')
   locked+="$userlk"
 done <<< "$users"
-report_result "$locked"
+report_result "${locked[@]}"
+
+print_header "Empty password accounts" 
+while read -r username; do
+  check=$(getent shadow "$username" | awk -F: '$2 == "" { print $1 }')
+  empty+=("$check")
+done <<< "$users" 
+report_result "${empty[@]}"
 
 print_header "Account aging"
 today=$(($(date +%s) / 86400))
@@ -53,6 +66,12 @@ while read -r username; do
   fi
 done <<< "$users"
 
+print_header "Privileged group members"  
+for group in "${groups[@]}"; do
+  members=$(getent group "$group" | cut -d: -f4)
+  echo "$group: $members" 
+done
+
 print_summary() {
   printf "\n======================================\n"
   printf "Summary"
@@ -61,3 +80,5 @@ print_summary() {
 }
 
 print_summary
+
+
